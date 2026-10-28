@@ -196,7 +196,7 @@ CREATE INDEX IF NOT EXISTS idx_milestones_project ON milestones(project_id);
 
 def utcnow():
     """Current UTC time as an ISO-8601 string."""
-    return datetime.now(timezone.utc).isoformat()
+    return datetime.now(timezone.utc).isoformat()  # noqa: UP017 (keep Python 3.8+ compat)
 
 
 def connect(path):

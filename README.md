@@ -50,11 +50,14 @@ print('task verified')
 
 # 7. See it on the read-only dashboard
 ./hrpm dashboard verified
+
+# 8. Or browse it in the read-only web view (v0.5, localhost only)
+python3 -m src.web --db ./hrpm.db    # then open http://127.0.0.1:8765
 ```
 
 You just ran the full lifecycle: intake-ready project → assigned task → evidence → human review → completion → independent verification — with every transition audit-logged. Try breaking it: complete a task with no evidence, verify your own evidence, or reopen a rejected task. All three are refused.
 
-Run the test suite any time: `python3 -m unittest discover -s tests -v` (57 tests).
+Run the test suite any time: `python3 -m unittest discover -s tests -v` (73 tests).
 
 ## What it is
 
@@ -71,10 +74,11 @@ Person → Responsibility → Project → Milestone → Task → Deliverable
 - **Rejected is terminal:** a rejected task can never be reopened. Rework is a new task that references the original — history is preserved, not rewritten.
 - **Append-only audit trail:** every accepted state transition emits exactly one audit event (entity, previous state, new state, actor, UTC timestamp). Refused transitions emit nothing. There is no update or delete API for the trail.
 - **Read-only dashboards:** `outstanding`, `submitted`, `completed`, `verified`, `rejected` — they report database state and never modify it.
+- **Read-only web view (v0.5):** `python3 -m src.web` serves the same state as HTML pages (overview, review queue, evidence index and detail) on 127.0.0.1 only. It opens the database read-only, refuses any non-localhost bind, and rendering never modifies the database.
 
 ## What it is not
 
-No payroll, no recruiting automation, no web UI, no authentication, no AI agents, no cloud hosting, no paid services, no employee surveillance. A clean, local, auditable data map you can run for free.
+No payroll, no recruiting automation, no hosted or writable web UI (the v0.5 web view is read-only and localhost-only), no authentication, no AI agents, no cloud hosting, no paid services, no employee surveillance. A clean, local, auditable data map you can run for free.
 
 ## CLI reference (v0.4)
 
@@ -149,8 +153,8 @@ Stars and forks are appreciated but are never counted as usage evidence.
 
 ## Status
 
-**v0.4.0** (current): structured intake, human review workflow, evidence-gated completion, append-only audit trail, read-only dashboards, JSON ↔ SQLite sync. 57 tests passing in CI (Ruff, Bandit, OpenSSF Scorecard).
+**v0.5.0** (current): read-only web view (localhost only) over the v0.4 feature set — structured intake, human review workflow, evidence-gated completion, append-only audit trail, read-only dashboards, JSON ↔ SQLite sync. 73 tests passing in CI (Ruff, Bandit, OpenSSF Scorecard).
 
-**Planned:** `v0.5` basic web interface → `v1.0` usable HR/project-management product.
+**Planned:** `v1.0` usable HR/project-management product.
 
 A passing test demonstrates behavior in the test environment; it does not establish production deployment. This is a young project under active development — issues and feedback are welcome.

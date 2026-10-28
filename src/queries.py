@@ -111,6 +111,8 @@ def project_summary(db_path, project_id):
         conn.close()
 
 
+# Allowlisted filter keys for semantic_search: key -> "t.<column>".
+# Keys are fixed; values are always bound as parameters, never interpolated.
 _SEMANTIC_COLUMNS = {
     "status": "t.status",
     "project_id": "t.project_id",
