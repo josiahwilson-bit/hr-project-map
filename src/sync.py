@@ -12,7 +12,8 @@ people -> projects -> intakes -> milestones -> tasks -> evidence -> reviews.
 import json
 import os
 
-from .db import MILESTONE_STATUSES, PERSON_ROLES, TASK_STATUSES, connect, init_db
+from .db import (MILESTONE_STATUSES, PERSON_ROLES, PROJECT_STATUSES,
+                 TASK_STATUSES, connect, init_db)
 from .intake import INTAKE_STATUSES
 
 # (table name, file name) in dependency order.
@@ -165,7 +166,7 @@ def _import_projects(conn, records):
             raise ValueError(
                 f"Project {pid!r} references missing person (owner_id) {owner_id!r}."
             )
-        if status not in TASK_STATUSES:
+        if status not in PROJECT_STATUSES:
             raise ValueError(
                 f"Project {pid!r} has invalid status {status!r}."
             )

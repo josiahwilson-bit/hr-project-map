@@ -3,7 +3,7 @@
 import uuid
 
 from . import audit
-from .db import TASK_STATUSES, connect, row_to_dict, utcnow
+from .db import PROJECT_STATUSES, connect, row_to_dict, utcnow
 
 
 def add_project(db_path, name, description=None, owner_id=None, status="Proposed"):
@@ -16,9 +16,9 @@ def add_project(db_path, name, description=None, owner_id=None, status="Proposed
         raise ValueError("name is required")
     if not owner_id:
         raise ValueError("owner_id is required: every project needs an owner")
-    if status not in TASK_STATUSES:
+    if status not in PROJECT_STATUSES:
         raise ValueError(
-            f"Invalid status {status!r}. Must be one of {list(TASK_STATUSES)}."
+            f"Invalid status {status!r}. Must be one of {list(PROJECT_STATUSES)}."
         )
     conn = connect(db_path)
     try:
@@ -71,9 +71,9 @@ def update_project_status(db_path, project_id, new_status, actor_id=None):
     unknown). Every accepted change emits exactly one audit event; a
     no-op (new_status == current) or a missing project emits none.
     """
-    if new_status not in TASK_STATUSES:
+    if new_status not in PROJECT_STATUSES:
         raise ValueError(
-            f"Invalid status {new_status!r}. Must be one of {list(TASK_STATUSES)}."
+            f"Invalid status {new_status!r}. Must be one of {list(PROJECT_STATUSES)}."
         )
     conn = connect(db_path)
     try:
