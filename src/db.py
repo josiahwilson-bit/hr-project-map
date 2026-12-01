@@ -36,6 +36,20 @@ TASK_STATUSES = (
     "Verified",
 )
 
+# The project lifecycle stages. Projects use a six-stage subset of the
+# task lifecycle: there is no review step at project level, so "Under
+# Review", "Accepted", and "Rejected" are task-only and must never be
+# accepted for a project. This tuple must match the CHECK constraint on
+# the projects table below.
+PROJECT_STATUSES = (
+    "Proposed",
+    "Assigned",
+    "In Progress",
+    "Submitted",
+    "Completed",
+    "Verified",
+)
+
 # Allowed task status transitions. Forward movement is one step at a time;
 # the only backward move permitted is Assigned -> Proposed (un-assigning).
 # Rejected is terminal: ALLOWED_TRANSITIONS["Rejected"] is empty, so any
