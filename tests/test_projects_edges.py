@@ -147,12 +147,16 @@ class ProjectsEdgesTest(unittest.TestCase):
     def test_task_only_statuses_refused_with_value_error(self):
         pid = self._add()
         for status in ("Under Review", "Accepted", "Rejected"):
-            with self.subTest(api="add_project", status=status):
-                with self.assertRaisesRegex(ValueError, "Invalid status"):
-                    self._add(f"Bad {status}", status=status)
-            with self.subTest(api="update_project_status", status=status):
-                with self.assertRaisesRegex(ValueError, "Invalid status"):
-                    projects.update_project_status(self.db_path, pid, status)
+            with (
+                self.subTest(api="add_project", status=status),
+                self.assertRaisesRegex(ValueError, "Invalid status"),
+            ):
+                self._add(f"Bad {status}", status=status)
+            with (
+                self.subTest(api="update_project_status", status=status),
+                self.assertRaisesRegex(ValueError, "Invalid status"),
+            ):
+                projects.update_project_status(self.db_path, pid, status)
         self.assertEqual(
             [p["name"] for p in projects.list_projects(self.db_path)],
             ["Edge Project"])

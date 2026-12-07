@@ -12,8 +12,14 @@ people -> projects -> intakes -> milestones -> tasks -> evidence -> reviews.
 import json
 import os
 
-from .db import (MILESTONE_STATUSES, PERSON_ROLES, PROJECT_STATUSES,
-                 TASK_STATUSES, connect, init_db)
+from .db import (
+    MILESTONE_STATUSES,
+    PERSON_ROLES,
+    PROJECT_STATUSES,
+    TASK_STATUSES,
+    connect,
+    init_db,
+)
 from .intake import INTAKE_STATUSES
 
 # (table name, file name) in dependency order.

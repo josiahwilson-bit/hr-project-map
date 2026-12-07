@@ -137,14 +137,14 @@ class EvidenceEdgesTest(unittest.TestCase):
 
     # verify_evidence: refusal paths leave the record unstamped
     def test_verify_self_verification_refused_naming_submitter(self):
-        task, ev_id = self._submitted()
+        _task, ev_id = self._submitted()
         with self.assertRaisesRegex(ValueError, "Self-verification"):
             evidence.verify_evidence(self.db_path, ev_id, self.worker)
         self.assertIsNone(
             evidence.get_evidence(self.db_path, ev_id)["verified_by"])
 
     def test_verify_unknown_verifier_refused_unstamped(self):
-        task, ev_id = self._submitted()
+        _task, ev_id = self._submitted()
         with self.assertRaisesRegex(ValueError, "no-such-person"):
             evidence.verify_evidence(
                 self.db_path, ev_id, "no-such-person")
