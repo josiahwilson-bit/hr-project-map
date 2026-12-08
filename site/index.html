@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HR-PM Map — Evidence-gated project &amp; task tracking</title>
+<meta name="description" content="A local-first, stdlib-only Python CLI that tracks people, projects, and tasks in SQLite — and refuses to mark anything complete without recorded evidence.">
+<style>
+  :root { --ink:#1a1d21; --mut:#5b6470; --line:#e3e6ea; --acc:#0b5fff; --bg:#ffffff; --soft:#f6f8fa; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:16px/1.6 -apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; color:var(--ink); background:var(--bg); }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 0 20px; }
+  header { padding: 64px 0 8px; }
+  h1 { font-size: 40px; margin: 0 0 8px; letter-spacing: -0.5px; }
+  .tag { font-size: 19px; color: var(--mut); margin: 0 0 20px; }
+  .badges { display:flex; flex-wrap:wrap; gap:8px; margin: 18px 0 6px; }
+  .badge { font-size: 13px; border:1px solid var(--line); border-radius: 999px; padding: 3px 11px; color: var(--mut); background: var(--soft); }
+  .badge b { color: var(--ink); font-weight: 600; }
+  .cta { display:inline-block; margin: 14px 10px 0 0; padding: 10px 18px; border-radius: 8px; text-decoration:none; font-weight:600; }
+  .cta.primary { background: var(--acc); color:#fff; }
+  .cta.ghost { border:1px solid var(--line); color: var(--ink); }
+  section { padding: 30px 0 6px; border-top: 1px solid var(--line); margin-top: 34px; }
+  h2 { font-size: 22px; margin: 0 0 12px; }
+  p { margin: 0 0 12px; }
+  ul { margin: 0 0 12px; padding-left: 20px; }
+  li { margin-bottom: 6px; }
+  code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 14px; }
+  pre { background: var(--soft); border:1px solid var(--line); border-radius: 8px; padding: 14px 16px; overflow-x: auto; }
+  .model { font-weight: 600; }
+  .honest { background: var(--soft); border:1px solid var(--line); border-radius: 8px; padding: 16px 18px; }
+  .honest p:last-child { margin-bottom: 0; }
+  .flow { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin: 14px 0 6px; }
+  .flow .node { background: var(--soft); border:1px solid var(--line); border-radius: 8px; padding: 7px 12px; font-weight: 600; font-size: 14px; }
+  .flow .node.gate { border-color: var(--acc); color: var(--acc); }
+  .flow .arr { color: var(--mut); }
+  .demo { border:1px solid var(--line); border-radius: 8px; padding: 16px 18px; }
+  .demo .task { font-weight: 600; margin-bottom: 6px; }
+  .demo .state { color: var(--mut); font-size: 14px; margin-bottom: 12px; }
+  .demo button { font: inherit; font-size: 14px; font-weight: 600; padding: 8px 14px; border-radius: 8px; border:1px solid var(--line); background: var(--soft); cursor: pointer; margin-right: 8px; }
+  .demo button.primary { background: var(--acc); color: #fff; border-color: var(--acc); }
+  .demo .audit { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; color: var(--mut); margin-top: 12px; white-space: pre-line; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+  @media (max-width: 700px) { .cols { grid-template-columns: 1fr; } }
+  .col { background: var(--soft); border:1px solid var(--line); border-radius: 8px; padding: 14px 16px; }
+  .col h3 { margin: 0 0 8px; font-size: 15px; }
+  .col p, .col ul { font-size: 14px; }
+  .col ul { padding-left: 16px; }
+  footer { color: var(--mut); font-size: 14px; padding: 34px 0 48px; border-top: 1px solid var(--line); margin-top: 40px; }
+  a { color: var(--acc); }
+</style>
+<style>
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+  @keyframes gatePulse { 0%,100% { box-shadow: 0 0 0 0 rgba(11,95,255,0.0); } 50% { box-shadow: 0 0 0 4px rgba(11,95,255,0.14); } }
+  header, section { animation: fadeUp .7s ease both; }
+  section:nth-of-type(2) { animation-delay: .08s; } section:nth-of-type(3) { animation-delay: .16s; }
+  section:nth-of-type(4) { animation-delay: .24s; } section:nth-of-type(5) { animation-delay: .32s; }
+  section:nth-of-type(6) { animation-delay: .40s; } section:nth-of-type(7) { animation-delay: .48s; }
+  .flow .node { transition: transform .18s ease, box-shadow .18s ease; }
+  .flow .node:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+  .flow .node.gate { animation: gatePulse 2.6s ease-in-out infinite; }
+  .cta { transition: transform .18s ease, box-shadow .18s ease; }
+  .cta:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(0,0,0,0.12); }
+  .demo button { transition: transform .15s ease, filter .15s ease; }
+  .demo button:hover { transform: translateY(-1px); filter: brightness(1.05); }
+  .col, .demo, .honest { transition: box-shadow .2s ease; }
+  .col:hover, .demo:hover { box-shadow: 0 6px 18px rgba(0,0,0,0.07); }
+  html { scroll-behavior: smooth; }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } html { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>HR-PM Map</h1>
+  <p class="tag">Evidence-gated project &amp; task tracking. Local-first, stdlib-only Python — nothing is “done” until the evidence says so.</p>
+  <div class="badges">
+    <span class="badge"><b>v0.4.1</b></span>
+    <span class="badge">License: <b>MIT</b></span>
+    <span class="badge">Python stdlib only — <b>zero dependencies</b></span>
+    <span class="badge">Storage: <b>local SQLite</b></span>
+    <span class="badge">Stage: <b>pre-1.0</b></span>
+  </div>
+  <div class="badges" aria-label="Live project signals">
+    <a href="https://github.com/josiahwilson-bit/hr-project-map/releases"><img alt="Latest release" src="https://img.shields.io/github/v/release/josiahwilson-bit/hr-project-map"></a>
+    <a href="https://github.com/josiahwilson-bit/hr-project-map/actions/workflows/ci.yml"><img alt="CI status" src="https://img.shields.io/github/actions/workflow/status/josiahwilson-bit/hr-project-map/ci.yml?branch=main"></a>
+    <a href="https://github.com/josiahwilson-bit/hr-project-map/commits/main"><img alt="Last commit" src="https://img.shields.io/github/last-commit/josiahwilson-bit/hr-project-map"></a>
+    <a href="https://scorecard.dev/viewer/?uri=github.com/josiahwilson-bit/hr-project-map"><img alt="OpenSSF Scorecard" src="https://img.shields.io/ossf-scorecard/github.com/josiahwilson-bit/hr-project-map"></a>
+  </div>
+  <p style="color:var(--mut);font-size:13px;margin:2px 0 0">Live signals, measured by the pipelines themselves — including an OpenSSF Scorecard of 3.9. It's shown because it's real, not because it's flattering.</p>
+  <a class="cta primary" href="https://github.com/josiahwilson-bit/hr-project-map">View on GitHub</a>
+  <a class="cta ghost" href="https://github.com/josiahwilson-bit/hr-project-map/releases/tag/v0.4.1">v0.4.1 release</a>
+</header>
+
+<section>
+  <h2>What it is</h2>
+  <p>HR-PM Map is a command-line tool for tracking work the way it actually completes:
+  <span class="model">Person → Responsibility → Project → Task → Deliverable → Evidence → Verification → Completion</span>.</p>
+  <p>Every task lives in a local SQLite database. A task cannot be marked complete without recorded evidence, and every change is written to an append-only audit log. No server, no account, no telemetry — your data never leaves your machine.</p>
+  <div class="flow" aria-label="Architecture: the evidence chain">
+    <span class="node">Person</span><span class="arr">→</span>
+    <span class="node">Responsibility</span><span class="arr">→</span>
+    <span class="node">Project</span><span class="arr">→</span>
+    <span class="node">Task</span><span class="arr">→</span>
+    <span class="node">Deliverable</span><span class="arr">→</span>
+    <span class="node gate">Evidence</span><span class="arr">→</span>
+    <span class="node gate">Verification</span><span class="arr">→</span>
+    <span class="node">Completion</span>
+  </div>
+  <p>The two blue steps are the gate: nothing reaches Completion without passing through them.</p>
+</section>
+
+<section>
+  <h2>Why evidence-gated?</h2>
+  <p>Most trackers let anyone click “done.” HR-PM Map treats completion as a claim that needs support:</p>
+  <ul>
+    <li><b>Evidence before completion</b> — a deliverable and its evidence are recorded first; completion follows verification.</li>
+    <li><b>Append-only audit trail</b> — history is added to, never rewritten.</li>
+    <li><b>Human review built in</b> — intake and review states keep a person in the loop where judgment matters.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>Feel the gate — a 20-second demo</h2>
+  <p>This is a sample task running the same rule as the real tool. Try completing it before any evidence exists.</p>
+  <div class="demo">
+    <div class="task">Task: Publish the v0.4.1 release notes</div>
+    <div class="state" id="gateState">State: OPEN · Evidence attached: none · Verified: no</div>
+    <button type="button" onclick="attachEvidence()">Attach evidence</button>
+    <button type="button" class="primary" onclick="tryComplete()">Mark complete</button>
+    <div class="audit" id="gateAudit">audit: task created · state=open</div>
+  </div>
+  <script>
+    var ev = false, done = false;
+    function log(line){ var a = document.getElementById('gateAudit'); a.textContent += '\n' + line; }
+    function attachEvidence(){
+      if (done) return;
+      if (ev) { log('audit: evidence already attached — duplicates rejected'); return; }
+      ev = true;
+      document.getElementById('gateState').textContent = 'State: OPEN · Evidence attached: release-notes file · Verified: pending review';
+      log('audit: evidence attached (release-notes file) · awaiting verification');
+    }
+    function tryComplete(){
+      if (done) return;
+      if (!ev) { log('audit: completion REFUSED — no evidence recorded'); return; }
+      done = true;
+      document.getElementById('gateState').textContent = 'State: COMPLETE · Evidence attached: release-notes file · Verified: yes';
+      log('audit: evidence verified · task COMPLETE');
+    }
+  </script>
+</section>
+
+<section>
+  <h2>Try it in about two minutes</h2>
+  <pre>git clone https://github.com/josiahwilson-bit/hr-project-map.git
+cd hr-project-map
+./demo.sh</pre>
+  <p>The demo builds a small sample project end-to-end — people, tasks, evidence, verification — so you can see the model work before reading the docs.</p>
+</section>
+
+<section>
+  <h2>Engineering</h2>
+  <ul>
+    <li>Pure Python standard library — nothing to install beyond Python itself.</li>
+    <li>57 automated tests; CI runs Ruff (lint) and Bandit (security) on every change.</li>
+    <li>JSON ↔ SQLite sync for portable, inspectable data.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>The project, the human, the scope</h2>
+  <div class="cols">
+    <div class="col">
+      <h3>The project</h3>
+      <p>A real, working CLI at v0.4.1 — audit events, dashboard queries, project intake, and human review are implemented and tested. What you see on this page is what the repository contains.</p>
+    </div>
+    <div class="col">
+      <h3>The human</h3>
+      <p>Designed and maintained by one person: Josiah Wilson, San Diego. Solo-maintained means honest response times and no pretense of a team — and it means independent testers genuinely move the project.</p>
+    </div>
+    <div class="col">
+      <h3>The scope</h3>
+      <p><b>In:</b> local tracking of people, projects, tasks, and evidence.</p>
+      <p><b>Out, by design:</b></p>
+      <ul>
+        <li>No web UI or hosted service</li>
+        <li>No multi-user sync</li>
+        <li>No packaging yet — run from source</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>Roadmap — staged, with a named human at each stage</h2>
+  <div class="flow" aria-label="Roadmap stages">
+    <span class="node gate">Now: v0.4.1 — hardening &amp; tester recruitment</span><span class="arr">→</span>
+    <span class="node">Next: first independent first-use reports</span><span class="arr">→</span>
+    <span class="node">Later: packaging &amp; sync decisions — gated on tester evidence</span>
+  </div>
+  <p>Every stage has the same champion — the maintainer — and no stage starts on a calendar date. The next stage starts when the current stage produces evidence. <b>Non-goals:</b> no hosted service, no accounts, no telemetry — the local-first design is the point, not a limitation to outgrow.</p>
+</section>
+
+<section>
+  <h2>Honest status</h2>
+  <div class="honest">
+    <p><b>Usability: verified.</b> A fresh clone running <code>./demo.sh</code> passes — the documented onboarding works.</p>
+    <p><b>Traction: not established.</b> HR-PM Map is early-stage and solo-maintained, with zero independent users so far. It is published to be tried, tested, and criticized — candid technical feedback is exactly what it needs next.</p>
+  </div>
+</section>
+
+<section>
+  <h2>Feedback</h2>
+  <p>Found a bug, hit a confusing step, or think the evidence model is wrong? Open an
+  <a href="https://github.com/josiahwilson-bit/hr-project-map/issues">issue</a> or start a
+  <a href="https://github.com/josiahwilson-bit/hr-project-map/discussions">discussion</a> on GitHub. First independent testers are especially welcome.</p>
+</section>
+
+<footer>
+  HR-PM Map · MIT License · Built by Josiah Wilson ·
+  <a href="https://github.com/josiahwilson-bit/hr-project-map">github.com/josiahwilson-bit/hr-project-map</a>
+</footer>
+
+</div>
+</body>
+</html>

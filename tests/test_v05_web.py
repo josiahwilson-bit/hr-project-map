@@ -37,6 +37,7 @@ from src import (
     completion,
     db,
     evidence,
+    intake,
     people,
     projects,
     queries,
@@ -55,7 +56,8 @@ class WebViewTest(unittest.TestCase):
     def setUp(self):
         # Save the data modules' real connect() before web replaces it.
         self._real_connects = {
-            mod: mod.connect for mod in (queries, audit, evidence, projects)
+            mod: mod.connect
+            for mod in (queries, audit, evidence, projects, intake)
         }
         self.tmpdir = tempfile.mkdtemp()
         self.db_path = os.path.join(self.tmpdir, "test.db")

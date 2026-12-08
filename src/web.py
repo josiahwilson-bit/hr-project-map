@@ -9,6 +9,9 @@ review workflow state, and the append-only audit trail (src/audit.py):
   /evidence    Evidence        - Completed / Verified / Rejected tasks,
                                  each linking to /evidence/task?id=...
                                  with its evidence records and audit trail
+  /intakes     Intake list     - staged project requests, optionally
+                                 filtered with ?status=Pending|Approved|
+                                 Rejected (the `hrpm intake list` view)
 
 Safety shape (by construction, not by convention):
 
@@ -20,8 +23,8 @@ Safety shape (by construction, not by convention):
   * The server binds 127.0.0.1 only. ``serve()`` refuses any other host.
   * Only GET is implemented; every other method returns 405.
   * No new queries and no schema changes: rendering calls the existing
-    functions in src/queries.py, src/audit.py, src/evidence.py and
-    src/projects.py and nothing else.
+    functions in src/queries.py, src/audit.py, src/evidence.py,
+    src/projects.py and src/intake.py and nothing else.
 
 Run it with:
 
@@ -36,6 +39,7 @@ from urllib.parse import parse_qs, quote, urlparse
 
 from . import audit as _audit
 from . import evidence as _evidence
+from . import intake as _intake
 from . import projects as _projects
 from . import queries as _queries
 
@@ -53,7 +57,7 @@ def _readonly_connect(path):
 
 def _force_readonly():
     """Point every data module this layer calls at the read-only connect."""
-    for module in (_queries, _audit, _evidence, _projects):
+    for module in (_queries, _audit, _evidence, _projects, _intake):
         module.connect = _readonly_connect
 
 
@@ -74,7 +78,8 @@ def _page(title, body):
         "padding:.3rem .6rem;text-align:left}nav a{margin-right:1rem}</style>"
         "</head><body>"
         "<nav><a href=\"/\">Overview</a><a href=\"/review\">Review queue</a>"
-        "<a href=\"/evidence\">Evidence &amp; audit</a></nav>"
+        "<a href=\"/evidence\">Evidence &amp; audit</a>"
+        "<a href=\"/intakes\">Intakes</a></nav>"
         f"<h1>{_esc(title)}</h1>{body}</body></html>"
     )
 
@@ -206,6 +211,62 @@ def render_evidence_task(db_path, task_id):
     return _page(f"Task: {task['title']}", body)
 
 
+def _intake_rows(rows):
+    """Render intake rows with exactly the fields `hrpm intake list`
+    prints: short id, title, status, short requester id.
+
+    A record that cannot be rendered (missing or malformed fields) is
+    surfaced as an explicit notice row naming the record - it is never
+    silently omitted from the list.
+    """
+    rendered = []
+    for r in rows:
+        try:
+            rendered.append(
+                "<tr>"
+                f"<td>{_esc(r['id'][:8])}</td>"
+                f"<td>{_esc(r['title'])}</td>"
+                f"<td>{_esc(r['status'])}</td>"
+                f"<td>{_esc(r['requester_id'][:8])}</td>"
+                "</tr>"
+            )
+        except Exception as exc:  # noqa: BLE001 -- malformed record: say so, do not skip it
+            rid = r.get("id") if isinstance(r, dict) else None
+            rendered.append(
+                "<tr><td colspan=\"4\">"
+                f"Intake record {_esc(rid) if rid else '(unknown id)'} "
+                f"could not be displayed: {_esc(exc)}"
+                "</td></tr>"
+            )
+    return (
+        "<table><tr><th>Intake</th><th>Title</th><th>Status</th>"
+        "<th>Requester</th></tr>" + "".join(rendered) + "</table>"
+    )
+
+
+def render_intakes(db_path, status=None):
+    """Screen 4: staged project requests (the `hrpm intake list` view).
+
+    Same data, ordering (oldest first), and status filtering as the
+    CLI: both call src/intake.py:list_intakes. An invalid status raises
+    the same ValueError list_intakes raises for the CLI; the HTTP layer
+    turns it into a controlled 400. Read-only.
+    """
+    _force_readonly()
+    rows = _intake.list_intakes(db_path, status=status)
+    parts = [
+        ("<p>Staged project requests. Intake decisions are made in the "
+         "CLI intake workflow; this screen only reports them.</p>")
+    ]
+    if status is not None:
+        parts.append(f"<p>Status filter: {_esc(status)}</p>")
+    if not rows:
+        parts.append("<p>No intakes.</p>")
+    else:
+        parts.append(_intake_rows(rows))
+    return _page("Intakes", "".join(parts))
+
+
 # ---------------------------------------------------------------------------
 # HTTP layer
 # ---------------------------------------------------------------------------
@@ -230,10 +291,16 @@ def make_handler(db_path):
                         if task_id
                         else None
                     )
+                elif parsed.path == "/intakes":
+                    status = parse_qs(parsed.query).get("status", [None])[0]
+                    body = render_intakes(db_path, status=status)
                 else:
                     body = None
             except sqlite3.OperationalError:
                 self._send(500, "Database unavailable or unreadable.")
+                return
+            except ValueError as exc:
+                self._send(400, f"Invalid request: {html.escape(str(exc))}")
                 return
             if body is None:
                 self._send(404, "Not found.")
