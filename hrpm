@@ -44,7 +44,7 @@ def cmd_project_create(args):
     pid = projects.add_project(
         args.db, args.name, description=args.description, owner_id=args.owner
     )
-    print("Created project %r (%s)" % (args.name, _short(pid)))
+    print(f"Created project {args.name!r} ({_short(pid)})")
     return pid
 
 
@@ -54,35 +54,33 @@ def cmd_project_list(args):
         print("No projects.")
         return
     for p in rows:
-        print("%s  %-28s  %-11s  owner=%s"
-              % (_short(p["id"]), p["name"][:28], p["status"],
-                 _short(p["owner_id"])))
+        print(f"{_short(p['id'])}  {p['name'][:28]:<28}  {p['status']:<11}  "
+              f"owner={_short(p['owner_id'])})")
 
 
 def cmd_project_show(args):
     p = projects.get_project(args.db, args.project_id)
     if not p:
-        raise ValueError("No project found with id %r." % args.project_id)
-    print("Project: %s (%s)" % (p["name"], _short(p["id"])))
-    print("  status:      %s" % p["status"])
-    print("  owner:       %s" % _short(p["owner_id"]))
+        raise ValueError(f"No project found with id {args.project_id!r}.")
+    print("Project: {} ({})".format(p["name"], _short(p["id"])))
+    print("  status:      {}".format(p["status"]))
+    print("  owner:       {}".format(_short(p["owner_id"])))
     if p["description"]:
-        print("  description: %s" % p["description"])
+        print("  description: {}".format(p["description"]))
     print("  Milestones:")
     ms_list = milestones.list_milestones_by_project(args.db, p["id"])
     if not ms_list:
         print("    (none)")
     for m in ms_list:
-        print("    %s  %-26s  %s" % (_short(m["id"]), m["name"][:26],
-                                     m["status"]))
+        print(f"    {_short(m['id'])}  {m['name'][:26]:<26}  {m['status']}")
     print("  Tasks:")
     t_list = tasks.list_tasks_by_project(args.db, p["id"])
     if not t_list:
         print("    (none)")
     for t in t_list:
         assignee = _short(t["assignee_id"]) if t["assignee_id"] else "-"
-        print("    %s  %-26s  %-11s  assignee=%s"
-              % (_short(t["id"]), t["title"][:26], t["status"], assignee))
+        print(f"    {_short(t['id'])}  {t['title'][:26]:<26}  {t['status']:<11}  "
+              f"assignee={assignee}")
 
 
 def cmd_task_create(args):
@@ -91,20 +89,20 @@ def cmd_task_create(args):
         assignee_id=args.assignee, milestone_id=args.milestone,
     )
     t = tasks.get_task(args.db, tid)
-    print("Created task %r (%s) [%s]" % (args.title, _short(tid), t["status"]))
+    print("Created task {!r} ({}) [{}]".format(args.title, _short(tid), t["status"]))
 
 
 def cmd_task_list(args):
     if not projects.get_project(args.db, args.project):
-        raise ValueError("No project found with id %r." % args.project)
+        raise ValueError(f"No project found with id {args.project!r}.")
     rows = tasks.list_tasks_by_project(args.db, args.project)
     if not rows:
-        print("No tasks for project %s." % _short(args.project))
+        print(f"No tasks for project {_short(args.project)}.")
         return
     for t in rows:
         assignee = _short(t["assignee_id"]) if t["assignee_id"] else "-"
-        print("%s  %-28s  %-11s  assignee=%s"
-              % (_short(t["id"]), t["title"][:28], t["status"], assignee))
+        print(f"{_short(t['id'])}  {t['title'][:28]:<28}  {t['status']:<11}  "
+              f"assignee={assignee}")
 
 
 def cmd_evidence_add(args):
@@ -115,16 +113,14 @@ def cmd_evidence_add(args):
         evidence_type=args.type, url_or_path=args.ref,
     )
     t = tasks.get_task(args.db, args.task)
-    print("Submitted evidence %s for task %s [%s -> %s]"
-          % (_short(eid), _short(args.task), before_status, t["status"]))
+    print("Submitted evidence {} for task {} [{} -> {}]".format(_short(eid), _short(args.task), before_status, t["status"]))
 
 
 def cmd_task_rework(args):
     new_id = tasks.rework_task(
         args.db, args.task, title=args.title, assignee_id=args.assignee,
     )
-    print("Created rework task %s superseding %s"
-          % (_short(new_id), _short(args.task)))
+    print(f"Created rework task {_short(new_id)} superseding {_short(args.task)}")
 
 
 def cmd_intake_create(args):
@@ -132,7 +128,7 @@ def cmd_intake_create(args):
         args.db, args.title, args.scope, args.requester,
         description=args.description,
     )
-    print("Created intake %r (%s) [Pending]" % (args.title, _short(iid)))
+    print(f"Created intake {args.title!r} ({_short(iid)}) [Pending]")
 
 
 def cmd_intake_list(args):
@@ -141,38 +137,33 @@ def cmd_intake_list(args):
         print("No intakes.")
         return
     for r in rows:
-        print("%s  %-28s  %-9s  requester=%s"
-              % (_short(r["id"]), r["title"][:28], r["status"],
-                 _short(r["requester_id"])))
+        print(f"{_short(r['id'])}  {r['title'][:28]:<28}  {r['status']:<9}  "
+              f"requester={_short(r['requester_id'])}")
 
 
 def cmd_intake_approve(args):
     pid = intake.approve_intake(args.db, args.intake_id, args.by)
-    print("Approved intake %s -> project %s"
-          % (_short(args.intake_id), _short(pid)))
+    print(f"Approved intake {_short(args.intake_id)} -> project {_short(pid)}")
 
 
 def cmd_intake_reject(args):
     intake.reject_intake(args.db, args.intake_id, args.by, args.reason)
-    print("Rejected intake %s" % _short(args.intake_id))
+    print(f"Rejected intake {_short(args.intake_id)}")
 
 
 def cmd_review_start(args):
     review.start_review(args.db, args.task, args.reviewer)
-    print("Task %s is now Under Review (reviewer=%s)"
-          % (_short(args.task), _short(args.reviewer)))
+    print(f"Task {_short(args.task)} is now Under Review (reviewer={_short(args.reviewer)})")
 
 
 def cmd_review_accept(args):
     review.accept_review(args.db, args.task, args.reviewer, note=args.note)
-    print("Review accepted for task %s (reviewer=%s)"
-          % (_short(args.task), _short(args.reviewer)))
+    print(f"Review accepted for task {_short(args.task)} (reviewer={_short(args.reviewer)})")
 
 
 def cmd_review_reject(args):
     review.reject_review(args.db, args.task, args.reviewer, args.reason)
-    print("Review rejected for task %s (reviewer=%s) — terminal"
-          % (_short(args.task), _short(args.reviewer)))
+    print(f"Review rejected for task {_short(args.task)} (reviewer={_short(args.reviewer)}) — terminal")
 
 
 _DASHBOARD_VIEWS = (
@@ -186,22 +177,21 @@ _DASHBOARD_VIEWS = (
 
 def cmd_dashboard(args):
     """Read-only status dashboard. Reports state; never modifies the DB."""
-    view = dict((name, (fn, label)) for name, fn, label in _DASHBOARD_VIEWS)
+    view = {name: (fn, label) for name, fn, label in _DASHBOARD_VIEWS}
     fn, label = view[args.action]
     if args.project:
         p = projects.get_project(args.db, args.project)
         if not p:
-            raise ValueError("No project found with id %r." % args.project)
-        scope = "project %r" % p["name"]
+            raise ValueError(f"No project found with id {args.project!r}.")
+        scope = "project {!r}".format(p["name"])
     else:
         scope = "all projects"
     rows = fn(args.db, args.project)
     print(f"{label} — {scope} ({len(rows)})")
     for t in rows:
         assignee = _short(t["assignee_id"]) if t["assignee_id"] else "-"
-        print("  %s  %-28s  %-11s  assignee=%s  project=%s"
-              % (_short(t["id"]), t["title"][:28], t["status"], assignee,
-                 _short(t["project_id"])))
+        print(f"  {_short(t['id'])}  {t['title'][:28]:<28}  {t['status']:<11}  "
+              f"assignee={assignee}  project={_short(t['project_id'])}")
 
 
 def build_parser():
@@ -295,7 +285,7 @@ def build_parser():
     p_dash = sub.add_parser("dashboard", help="read-only status dashboards")
     d_sub = p_dash.add_subparsers(dest="action", required=True)
     for _name, _fn, _label in _DASHBOARD_VIEWS:
-        _d = d_sub.add_parser(_name, help="show %s tasks" % _name)
+        _d = d_sub.add_parser(_name, help=f"show {_name} tasks")
         _d.add_argument("--project", default=None,
                         help="limit to a project id")
 
@@ -342,7 +332,7 @@ def main(argv=None):
         elif args.entity == "dashboard":
             cmd_dashboard(args)
     except ValueError as exc:
-        print("Error: %s" % exc, file=sys.stderr)
+        print(f"Error: {exc}", file=sys.stderr)
         return 1
     return 0
 
