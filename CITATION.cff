@@ -8,8 +8,8 @@ type: software
 authors:
   - family-names: Wilson
     given-names: Josiah
-version: 0.5.0
-date-released: '2026-10-28'
+version: 0.6.0
+date-released: '2026-12-08'
 license: MIT
 repository-code: 'https://github.com/josiahwilson-bit/hr-project-map'
 abstract: >-
